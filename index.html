@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1a237e">
+  <meta name="description" content="IQ Puzzle Challenge - Slide the tiles to arrange them in order">
+  <title>IQ Puzzle Challenge</title>
+  <link rel="manifest" href="/manifest.json">
+  <style>
+    :root {
+      --primary-color: #3f51b5;
+      --primary-light: #757de8;
+      --primary-dark: #002984;
+      --secondary-color: #ff9800;
+      --secondary-light: #ffc947;
+      --secondary-dark: #c66900;
+      --success-color: #4caf50;
+      --error-color: #f44336;
+      --text-light: #ffffff;
+      --text-dark: #212121;
+      --bg-gradient: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+      background: var(--bg-gradient);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 1vh;
+      color: var(--text-light);
+      text-align: center;
+    }
+
+    .game-container {
+      background: rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      width: 90%;
+      max-width: 400px;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+
+    .moves {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 8px 15px;
+      border-radius: 50px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      color: var(--secondary-light);
+    }
+
+    .subtitle {
+      opacity: 0.9;
+      margin-bottom: 30px;
+      font-size: 16px;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .tile {
+      aspect-ratio: 1;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 10px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      user-select: none;
+      position: relative;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .tile:hover {
+      background: rgba(255, 255, 255, 0.25);
+      transform: scale(1.05);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+    }
+
+    .tile.empty {
+      background: transparent;
+      cursor: default;
+      box-shadow: none;
+      border: 1px dashed rgba(255,255,255,0.1);
+    }
+
+    .tile.correct {
+      background: rgba(76, 175, 80, 0.7);
+    }
+
+    .message {
+      margin-top: 20px;
+      min-height: 24px;
+      font-weight: bold;
+      font-size: 16px;
+    }
+
+    .success {
+      color: var(--success-color);
+      text-shadow: 0 0 8px rgba(76, 175, 80, 0.5);
+    }
+
+    .error {
+      color: var(--error-color);
+      text-shadow: 0 0 8px rgba(244, 67, 54, 0.5);
+    }
+
+    /* Modal styles */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: linear-gradient(145deg, var(--primary-dark), var(--primary-color));
+      padding: 25px;
+      border-radius: 15px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 80vh;
+      overflow-y: auto;
+      color: white;
+      position: relative;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .modal-title {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 15px;
+      color: var(--secondary-light);
+      text-align: center;
+    }
+
+    /* Level selector */
+    .level-selector {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-top: 20px;
+      max-height: 50vh;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    .level-btn {
+      padding: 12px 0;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: bold;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .level-btn.current {
+      background: var(--secondary-color);
+      border: 1px solid var(--secondary-light);
+      box-shadow: 0 0 10px rgba(255, 171, 0, 0.5);
+    }
+
+    .level-btn.completed {
+      background: rgba(76, 175, 80, 0.7);
+      border: 1px solid rgba(76, 175, 80, 0.9);
+    }
+
+    .level-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    /* Navigation controls */
+    .nav-controls {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+    }
+
+    .back-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+      padding: 10px 20px 10px 45px;
+      border-radius: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .back-btn:hover {
+      background: rgba(255,255,255,0.2);
+    }
+
+    .back-btn::before {
+      content: "←";
+      position: absolute;
+      left: 20px;
+      font-size: 20px;
+    }
+
+    /* Level complete screen */
+    .level-complete {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      z-index: 100;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      color: white;
+    }
+
+    .level-complete-content {
+      background: linear-gradient(145deg, var(--primary-dark), var(--primary-color));
+      padding: 30px;
+      border-radius: 15px;
+      text-align: center;
+      color: white;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .level-complete-title {
+      font-size: 28px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      color: var(--secondary-light);
+    }
+
+    .level-complete-moves {
+      font-size: 18px;
+      margin-bottom: 20px;
+      opacity: 0.9;
+    }
+
+    .level-complete-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    .level-complete-btn {
+      padding: 12px 25px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-weight: bold;
+      min-width: 150px;
+    }
+
+    .next-level-btn {
+      background: linear-gradient(to right, var(--secondary-color), var(--secondary-dark));
+      color: white;
+      box-shadow: 0 4px 8px rgba(255, 171, 0, 0.3);
+    }
+
+    .next-level-btn:hover {
+      background: linear-gradient(to right, var(--secondary-dark), var(--secondary-color));
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(255, 171, 0, 0.4);
+    }
+
+    .back-to-menu-btn {
+      background: linear-gradient(to right, var(--primary-light), var(--primary-color));
+      color: white;
+      box-shadow: 0 4px 8px rgba(83, 75, 174, 0.3);
+    }
+
+    .back-to-menu-btn:hover {
+      background: linear-gradient(to right, var(--primary-color), var(--primary-light));
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(83, 75, 174, 0.4);
+    }
+
+    /* Game controls */
+    .game-controls {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 20px;
+      gap: 10px;
+    }
+
+    .control-btn {
+      padding: 12px 15px 12px 40px;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: bold;
+      transition: all 0.3s;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      position: relative;
+    }
+
+    .control-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+    }
+
+    .undo-btn {
+      background: linear-gradient(to right, #a18cd1, #fbc2eb);
+    }
+
+    .undo-btn:hover {
+      background: linear-gradient(to right, #8e7bc3, #f9b0e2);
+    }
+
+    .undo-btn::before {
+      content: "↺";
+      position: absolute;
+      left: 15px;
+      font-size: 20px;
+    }
+
+    .restart-btn {
+      background: linear-gradient(to right, var(--secondary-color), var(--secondary-dark));
+    }
+
+    .restart-btn:hover {
+      background: linear-gradient(to right, var(--secondary-dark), var(--secondary-color));
+    }
+
+    .restart-btn::before {
+      content: "🔄";
+      position: absolute;
+      left: 15px;
+      font-size: 16px;
+    }
+
+    /* Settings form elements */
+    select, input[type="checkbox"] {
+      padding: 8px 12px;
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0,0,0,0.3);
+      color: white;
+    }
+
+    select {
+      min-width: 120px;
+    }
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Rules and policies section */
+    .rules-section {
+      margin-top: 20px;
+      padding: 15px;
+      background: rgba(0,0,0,0.2);
+      border-radius: 10px;
+      text-align: left;
+    }
+
+    .rules-section h3 {
+      color: var(--secondary-light);
+      margin-bottom: 10px;
+    }
+
+    .rules-section ul {
+      padding-left: 20px;
+      margin: 0;
+    }
+
+    .rules-section li {
+      margin-bottom: 8px;
+    }
+
+    /* Install button */
+    .install-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: linear-gradient(to right, var(--secondary-color), var(--secondary-dark));
+      color: white;
+      border: none;
+      border-radius: 50px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .install-btn:hover {
+      background: linear-gradient(to right, var(--secondary-dark), var(--secondary-color));
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 500px) {
+      .game-container {
+        padding: 20px;
+      }
+      
+      .level-selector {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      
+      .level-complete-buttons {
+        flex-direction: column;
+      }
+      
+      .level-complete-btn {
+        width: 100%;
+      }
+      
+      .control-btn, .back-btn {
+        padding: 10px 10px 10px 35px;
+        font-size: 13px;
+      }
+      
+      .control-btn::before, .back-btn::before {
+        left: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Install Button -->
+  <button class="install-btn" id="installBtn">
+    <span>Install App</span>
+  </button>
+
+  <!-- Level Selector Screen (Main Screen) -->
+  <div class="modal" id="levelModal" style="display: flex;">
+    <div class="modal-content">
+      <button class="back-btn" id="levelScreenSettingsBtn" style="margin-bottom: 20px;">Settings</button>
+      <div class="modal-title">Select Level</div>
+      <div class="level-selector" id="levelSelector"></div>
+    </div>
+  </div>
+
+  <!-- Game Screen -->
+  <div class="game-container" id="game-container" style="display: none;">
+    <div class="header">
+      <div class="moves">Moves: <span id="moveCount">0</span></div>
+      <div>Level: <span id="levelDisplay">1</span></div>
+    </div>
+    <div class="title">IQ Puzzle Challenge</div>
+    <div class="subtitle" id="difficultyDisplay">Difficulty: Easy</div>
+    
+    <div class="board" id="board"></div>
+    
+    <div class="message" id="message"></div>
+
+    <div class="nav-controls">
+      <button class="back-btn" id="backBtn">Back</button>
+    </div>
+
+    <div class="game-controls">
+      <button class="control-btn undo-btn" id="undoBtn">Undo</button>
+      <button class="control-btn restart-btn" id="restartBtn">Restart</button>
+    </div>
+  </div>
+
+  <!-- Level Complete Screen -->
+  <div class="level-complete" id="levelCompleteScreen">
+    <div class="level-complete-content">
+      <div class="level-complete-title">Level Complete!</div>
+      <div class="level-complete-moves">You completed level <span id="completedLevelNumber">1</span> in <span id="completedMoves">0</span> moves!</div>
+      <div class="level-complete-buttons">
+        <button class="level-complete-btn back-to-menu-btn" id="backToMenuBtn">Back to Menu</button>
+        <button class="level-complete-btn next-level-btn" id="nextLevelCompleteBtn">Next Level</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-title">Settings</div>
+      
+      <div class="settings-option">
+        <label for="musicToggle">Background Music:</label>
+        <input type="checkbox" id="musicToggle" checked>
+      </div>
+      
+      <div class="settings-option">
+        <label for="soundEffectsToggle">Sound Effects:</label>
+        <input type="checkbox" id="soundEffectsToggle" checked>
+      </div>
+      
+      <div class="rules-section">
+        <h3>Game Rules & Policies:</h3>
+        <ul>
+          <li>Arrange numbers 1-15 in order with empty space at bottom right</li>
+          <li>Only tiles adjacent to empty space can be moved</li>
+          <li>Complete levels to unlock next ones</li>
+          <li>Your progress is saved automatically</li>
+          <li>Use Undo to revert your last move</li>
+          <li>Restart button resets current level</li>
+          <li>Completed levels are marked green</li>
+          <li>Current level is marked yellow</li>
+          <li>Difficulty increases as you complete more levels</li>
+        </ul>
+      </div>
+      
+      <button class="control-btn" id="closeSettingsBtn" style="margin-top: 20px; background: linear-gradient(to right, var(--primary-light), var(--primary-color)); width: 100%;">Close</button>
+      <button class="control-btn undo-btn" id="resetProgressBtn" style="margin-top: 10px; width: 100%; background: linear-gradient(to right, #f57878, #f05050);">Reset Progress</button>
+    </div>
+  </div>
+
+  <!-- Audio elements -->
+  <audio id="backgroundMusic" loop>
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="moveSound">
+    <source src="https://www.soundjay.com/buttons/sounds/button-09.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="winSound">
+    <source src="https://www.soundjay.com/buttons/sounds/button-21.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="errorSound">
+    <source src="https://www.soundjay.com/buttons/sounds/button-10.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="undoSound">
+    <source src="https://www.soundjay.com/buttons/sounds/button-04.mp3" type="audio/mpeg">
+  </audio>
+  <audio id="restartSound">
+    <source src="https://www.soundjay.com/buttons/sounds/button-21.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    // Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').then(registration => {
+          console.log('ServiceWorker registration successful');
+        }).catch(err => {
+          console.log('ServiceWorker registration failed: ', err);
+        });
+      });
+    }
+
+    // Install Prompt Handling
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'flex';
+      
+      installBtn.addEventListener('click', () => {
+        installBtn.style.display = 'none';
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult.outcome === 'accepted') {
+            console.log('User accepted the install prompt');
+          } else {
+            console.log('User dismissed the install prompt');
+          }
+          deferredPrompt = null;
+        });
+      });
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installBtn.style.display = 'none';
+      deferredPrompt = null;
+      console.log('PWA was installed');
+    });
+
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      installBtn.style.display = 'none';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // DOM elements
+      const board = document.getElementById('board');
+      const moveCount = document.getElementById('moveCount');
+      const message = document.getElementById('message');
+      const levelDisplay = document.getElementById('levelDisplay');
+      const difficultyDisplay = document.getElementById('difficultyDisplay');
+      const backBtn = document.getElementById('backBtn');
+      const levelScreenSettingsBtn = document.getElementById('levelScreenSettingsBtn');
+      const undoBtn = document.getElementById('undoBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      
+      // Screens
+      const levelModal = document.getElementById('levelModal');
+      const gameContainer = document.getElementById('game-container');
+      const levelCompleteScreen = document.getElementById('levelCompleteScreen');
+      
+      // Level complete screen elements
+      const completedLevelNumber = document.getElementById('completedLevelNumber');
+      const completedMoves = document.getElementById('completedMoves');
+      const nextLevelCompleteBtn = document.getElementById('nextLevelCompleteBtn');
+      const backToMenuBtn = document.getElementById('backToMenuBtn');
+      
+      // Settings elements
+      const settingsModal = document.getElementById('settingsModal');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const musicToggle = document.getElementById('musicToggle');
+      const soundEffectsToggle = document.getElementById('soundEffectsToggle');
+      const resetProgressBtn = document.getElementById('resetProgressBtn');
+      
+      // Level selector
+      const levelSelector = document.getElementById('levelSelector');
+      
+      // Audio elements
+      const backgroundMusic = document.getElementById('backgroundMusic');
+      const moveSound = document.getElementById('moveSound');
+      const winSound = document.getElementById('winSound');
+      const errorSound = document.getElementById('errorSound');
+      const undoSound = document.getElementById('undoSound');
+      const restartSound = document.getElementById('restartSound');
+      
+      // Game state
+      let moves = 0;
+      let tiles = [];
+      let currentLevel = 1;
+      const size = 4; // 4x4 board
+      const emptyIndex = size * size - 1; // Last tile is empty
+      let moveHistory = [];
+      let highestUnlockedLevel = 1;
+      
+      // Load game progress from localStorage
+      let completedLevels = JSON.parse(localStorage.getItem('completedLevels')) || [];
+      let settings = JSON.parse(localStorage.getItem('gameSettings')) || {
+        music: true,
+        soundEffects: true
+      };
+      
+      // Initialize the game
+      function initGame() {
+        // Apply settings
+        musicToggle.checked = settings.music;
+        soundEffectsToggle.checked = settings.soundEffects;
+        
+        // Set highest unlocked level
+        if (completedLevels.length > 0) {
+          highestUnlockedLevel = Math.max(...completedLevels) + 1;
+        } else {
+          highestUnlockedLevel = 1;
+        }
+        
+        // Render level selector
+        renderLevelSelector();
+        updateDifficultyDisplay();
+        
+        // Handle music playback with user interaction
+        document.addEventListener('click', handleFirstInteraction);
+      }
+      
+      // Handle first user interaction for audio
+      function handleFirstInteraction() {
+        if (settings.music) {
+          backgroundMusic.play().catch(e => console.log("Audio play failed:", e));
+        }
+        document.removeEventListener('click', handleFirstInteraction);
+      }
+      
+      // Update difficulty display based on current level
+      function updateDifficultyDisplay() {
+        if (currentLevel < 10) {
+          difficultyDisplay.textContent = "Difficulty: Easy";
+        } else if (currentLevel < 25) {
+          difficultyDisplay.textContent = "Difficulty: Medium";
+        } else {
+          difficultyDisplay.textContent = "Difficulty: Hard";
+        }
+      }
+      
+      // Get shuffle count based on current level
+      function getShuffleCount() {
+        if (currentLevel < 10) {
+          // Easy: 15-25 moves
+          return 15 + Math.floor(Math.random() * 11);
+        } else if (currentLevel < 25) {
+          // Medium: 50-75 moves
+          return 50 + Math.floor(Math.random() * 26);
+        } else {
+          // Hard: 100-150 moves
+          return 100 + Math.floor(Math.random() * 51);
+        }
+      }
+      
+      // Render level selector
+      function renderLevelSelector() {
+        levelSelector.innerHTML = '';
+        
+        // Show all unlocked levels plus some upcoming ones
+        const levelsToShow = Math.max(25, highestUnlockedLevel + 5);
+        
+        for (let i = 1; i <= levelsToShow; i++) {
+          const levelBtn = document.createElement('button');
+          levelBtn.className = 'level-btn';
+          
+          // Only mark as current if it's the actual current level
+          if (i === currentLevel) {
+            levelBtn.classList.add('current');
+          } else if (completedLevels.includes(i)) {
+            levelBtn.classList.add('completed');
+          }
+          
+          levelBtn.textContent = i;
+          levelBtn.dataset.level = i;
+          
+          levelBtn.addEventListener('click', () => {
+            const level = parseInt(levelBtn.dataset.level);
+            if (level <= highestUnlockedLevel) {
+              loadLevel(level);
+              showGameScreen();
+            } else {
+              showMessage(`Please complete level ${level - 1} first!`, 'error');
+            }
+          });
+          
+          levelSelector.appendChild(levelBtn);
+        }
+      }
+      
+      // Show game screen
+      function showGameScreen() {
+        levelModal.style.display = 'none';
+        gameContainer.style.display = 'block';
+      }
+      
+      // Show level select screen
+      function showLevelSelectScreen() {
+        levelCompleteScreen.style.display = 'none';
+        gameContainer.style.display = 'none';
+        levelModal.style.display = 'flex';
+        renderLevelSelector(); // Update level colors when returning to menu
+      }
+      
+      // Show message
+      function showMessage(msg, type) {
+        message.textContent = msg;
+        message.className = 'message ' + type;
+        setTimeout(() => {
+          message.textContent = '';
+          message.className = 'message';
+        }, 1500);
+      }
+      
+      // Load a specific level
+      function loadLevel(level) {
+        currentLevel = level;
+        levelDisplay.textContent = level;
+        updateDifficultyDisplay();
+        
+        moves = 0;
+        moveCount.textContent = moves;
+        message.textContent = '';
+        message.className = 'message';
+        moveHistory = [];
+        
+        // Create ordered tiles (1-15 + empty)
+        tiles = Array.from({length: size * size - 1}, (_, i) => i + 1);
+        tiles.push(0); // 0 represents empty tile
+        
+        // Shuffle the tiles based on current level
+        shuffleTiles();
+        
+        // Render the board
+        renderBoard();
+        
+        // Update level selector to show current level
+        renderLevelSelector();
+      }
+      
+      // Restart current level
+      function restartLevel() {
+        if (settings.soundEffects) {
+          restartSound.currentTime = 0;
+          restartSound.play().catch(e => console.log("Sound error:", e));
+        }
+        loadLevel(currentLevel);
+      }
+      
+      // Shuffle the tiles based on current level
+      function shuffleTiles() {
+        const shuffleCount = getShuffleCount();
+        
+        // Perform random valid moves to shuffle
+        let emptyPos = tiles.indexOf(0);
+        
+        for (let i = 0; i < shuffleCount; i++) {
+          // Find all possible moves
+          const possibleMoves = [];
+          const row = Math.floor(emptyPos / size);
+          const col = emptyPos % size;
+          
+          // Check up
+          if (row > 0) possibleMoves.push(emptyPos - size);
+          // Check down
+          if (row < size - 1) possibleMoves.push(emptyPos + size);
+          // Check left
+          if (col > 0) possibleMoves.push(emptyPos - 1);
+          // Check right
+          if (col < size - 1) possibleMoves.push(emptyPos + 1);
+          
+          // Randomly select a move
+          const move = possibleMoves[Math.floor(Math.random() * possibleMoves.length)];
+          
+          // Swap tiles
+          [tiles[emptyPos], tiles[move]] = [tiles[move], tiles[emptyPos]];
+          emptyPos = move;
+        }
+      }
+      
+      // Render the board
+      function renderBoard() {
+        board.innerHTML = '';
+        
+        tiles.forEach((tile, index) => {
+          const tileElement = document.createElement('div');
+          tileElement.className = tile === 0 ? 'tile empty' : 'tile';
+          tileElement.textContent = tile === 0 ? '' : tile;
+          tileElement.dataset.index = index;
+          
+          // Mark correct tiles as green (if not empty and in correct position)
+          if (tile !== 0 && tile === index + 1) {
+            tileElement.classList.add('correct');
+          }
+          
+          tileElement.addEventListener('click', () => handleTileClick(index));
+          board.appendChild(tileElement);
+        });
+      }
+      
+      // Handle tile clicks
+      function handleTileClick(clickedIndex) {
+        const emptyIndex = tiles.indexOf(0);
+        
+        // Check if the clicked tile is adjacent to the empty space
+        if (isAdjacent(clickedIndex, emptyIndex)) {
+          // Save current state for undo
+          moveHistory.push([...tiles]);
+          
+          // Play move sound
+          if (settings.soundEffects) {
+            moveSound.currentTime = 0;
+            moveSound.play().catch(e => console.log("Sound error:", e));
+          }
+          
+          // Swap the tiles
+          [tiles[clickedIndex], tiles[emptyIndex]] = [tiles[emptyIndex], tiles[clickedIndex]];
+          
+          // Update moves
+          moves++;
+          moveCount.textContent = moves;
+          
+          // Re-render the board
+          renderBoard();
+          
+          // Check if puzzle is solved
+          if (isSolved()) {
+            // Mark level as completed if not already
+            if (!completedLevels.includes(currentLevel)) {
+              completedLevels.push(currentLevel);
+              localStorage.setItem('completedLevels', JSON.stringify(completedLevels));
+              
+              // Update highest unlocked level
+              highestUnlockedLevel = Math.max(highestUnlockedLevel, currentLevel + 1);
+            }
+            
+            // Play win sound
+            if (settings.soundEffects) {
+              winSound.currentTime = 0;
+              winSound.play().catch(e => console.log("Sound error:", e));
+            }
+            
+            // Show level complete screen
+            showLevelComplete();
+          }
+        } else {
+          // Show error message for invalid move
+          if (settings.soundEffects) {
+            errorSound.currentTime = 0;
+            errorSound.play().catch(e => console.log("Sound error:", e));
+          }
+          
+          showMessage('Invalid move!', 'error');
+        }
+      }
+      
+      // Undo last move
+      function undoMove() {
+        if (moveHistory.length === 0) {
+          showMessage('Nothing to undo!', 'error');
+          return;
+        }
+        
+        // Play undo sound
+        if (settings.soundEffects) {
+          undoSound.currentTime = 0;
+          undoSound.play().catch(e => console.log("Sound error:", e));
+        }
+        
+        // Restore previous state
+        tiles = moveHistory.pop();
+        moves--;
+        moveCount.textContent = moves;
+        
+        // Re-render the board
+        renderBoard();
+      }
+      
+      // Show level complete screen
+      function showLevelComplete() {
+        completedLevelNumber.textContent = currentLevel;
+        completedMoves.textContent = moves;
+        levelCompleteScreen.style.display = 'flex';
+      }
+      
+      // Check if two tiles are adjacent
+      function isAdjacent(index1, index2) {
+        const row1 = Math.floor(index1 / size);
+        const col1 = index1 % size;
+        const row2 = Math.floor(index2 / size);
+        const col2 = index2 % size;
+        
+        // Check if they are in the same row or column and exactly 1 apart
+        return (
+          (Math.abs(row1 - row2) === 1 && col1 === col2) || 
+          (Math.abs(col1 - col2) === 1 && row1 === row2)
+        );
+      }
+      
+      // Check if the puzzle is solved
+      function isSolved() {
+        for (let i = 0; i < tiles.length - 1; i++) {
+          if (tiles[i] !== i + 1) return false;
+        }
+        return tiles[tiles.length - 1] === 0;
+      }
+      
+      // Event listeners
+      backBtn.addEventListener('click', () => {
+        showLevelSelectScreen();
+      });
+      
+      backToMenuBtn.addEventListener('click', () => {
+        showLevelSelectScreen();
+      });
+      
+      nextLevelCompleteBtn.addEventListener('click', () => {
+        currentLevel++;
+        loadLevel(currentLevel);
+        levelCompleteScreen.style.display = 'none';
+      });
+      
+      // Settings buttons
+      levelScreenSettingsBtn.addEventListener('click', () => {
+        settingsModal.style.display = 'flex';
+      });
+      
+      closeSettingsBtn.addEventListener('click', () => {
+        settingsModal.style.display = 'none';
+      });
+      
+      // Game control buttons
+      undoBtn.addEventListener('click', () => {
+        undoMove();
+      });
+      
+      restartBtn.addEventListener('click', () => {
+        restartLevel();
+      });
+      
+      // Settings change handlers
+      musicToggle.addEventListener('change', () => {
+        settings.music = musicToggle.checked;
+        localStorage.setItem('gameSettings', JSON.stringify(settings));
+        
+        if (settings.music) {
+          backgroundMusic.play().catch(e => console.log("Audio play failed:", e));
+        } else {
+          backgroundMusic.pause();
+        }
+      });
+      
+      soundEffectsToggle.addEventListener('change', () => {
+        settings.soundEffects = soundEffectsToggle.checked;
+        localStorage.setItem('gameSettings', JSON.stringify(settings));
+      });
+      
+      resetProgressBtn.addEventListener('click', () => {
+        if (confirm('Are you sure you want to reset all progress? This cannot be undone.')) {
+          completedLevels = [];
+          localStorage.setItem('completedLevels', JSON.stringify(completedLevels));
+          currentLevel = 1;
+          highestUnlockedLevel = 1;
+          renderLevelSelector();
+          updateDifficultyDisplay();
+          settingsModal.style.display = 'none';
+        }
+      });
+      
+      // Start the game
+      initGame();
+    });
+  </script>
+</body>
+</html>
